@@ -42,6 +42,8 @@ class Survey(TimestampModel):
     diabetes_diagnosed = fields.BooleanField(default=False)
     input_hash = fields.CharField(max_length=64, db_index=True)
 
+    prediction: fields.BackwardOneToOneRelation["Prediction"]
+
     class Meta:
         table = "surveys"
         indexes = (("user_id", "created_at"),)
@@ -98,6 +100,8 @@ class Prediction(TimestampModel):
     processing_ms = fields.IntField(null=True)
     error_message = fields.CharField(max_length=255, null=True)
     completed_at = fields.DatetimeField(null=True)
+
+    results: fields.ReverseRelation["PredictionResult"]
 
     class Meta:
         table = "predictions"

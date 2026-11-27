@@ -1,0 +1,105 @@
+"""설문 1건 → 질환별 위험도(0~100%) · 위험 단계 · 바꿀 수 있는 위험 요인 TOP3.
+
+AI 워커(Redis Stream 소비자)가 이 모듈을 불러 예측한다.
+- 모델 파일과 메타데이터(JSON)는 ai_worker/models/artifacts/ 에서 한 번만 읽어 메모리에 둔다.
+- LightGBM의 SHAP 기여도(pred_contrib)로 요인별 영향을 계산하고, 위험을 높이는 방향(+)인
+  '바꿀 수 있는 요인'만 골라 비중(합 100%)으로 바꾼다.
+- 같은 입력이면 항상 같은 결과가 나온다(모델이 결정적, 반올림 규칙 고정).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+
+from ai_worker.training.features import ALL_FEATURES, MODIFIABLE_FEATURES, UNHEALTHY_STATE
+
+ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "models" / "artifacts"
+DISEASES = ("DIABETES", "HYPERTENSION")
+
+
+@dataclass(frozen=True)
+class DiseaseResult:
+    disease: str
+    model_version: str
+    risk: float | None  # 0~100, DIAGNOSED면 None
+    level: str  # LOW / MEDIUM / HIGH / DIAGNOSED
+    top_factors: list[dict]
+
+
+def input_hash(features: dict[str, float]) -> str:
+    """모델 입력 21개 특성을 키 정렬 JSON(BMI 소수 1자리)으로 직렬화한 SHA-256 (ERD surveys.input_hash 규칙)."""
+    normalized = {k: (round(float(features[k]), 1) if k == "bmi" else int(features[k])) for k in ALL_FEATURES}
+    raw = json.dumps(normalized, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+@cache
+def load(disease: str, version: str | None = None) -> tuple[object, dict]:
+    version = version or f"{disease.lower()}-v1.0.0"
+    meta = json.loads((ARTIFACT_DIR / f"{version}.json").read_text(encoding="utf-8"))
+    model = joblib.load(ARTIFACT_DIR / f"{version}.joblib")
+    return model, meta
+
+
+def risk_level(risk: float, thresholds: dict[str, int]) -> str:
+    if risk < thresholds["low"]:
+        return "LOW"
+    if risk < thresholds["high"]:
+        return "MEDIUM"
+    return "HIGH"
+
+
+def top_factors(model, row: pd.DataFrame, features: list[str], k: int = 3) -> list[dict]:
+    shap = model.booster_.predict(row, pred_contrib=True)[0][: len(features)]  # 마지막 값은 기대값(bias)
+    values = row.iloc[0]
+    candidates = [
+        (f, float(v))
+        for f, v in zip(features, shap, strict=True)
+        if f in MODIFIABLE_FEATURES and v > 0 and UNHEALTHY_STATE[f](float(values[f]))
+    ]
+    candidates.sort(key=lambda x: (-x[1], x[0]))
+    chosen = candidates[:k]
+    total = sum(v for _, v in chosen)
+    if total <= 0:
+        return []
+    pcts = [int(round(v / total * 100)) for _, v in chosen]
+    pcts[0] += 100 - sum(pcts)  # 반올림 오차는 1위 요인에 더해 합을 정확히 100으로 맞춤
+    return [
+        {"feature": f, "label": MODIFIABLE_FEATURES[f], "contribution_pct": p}
+        for (f, _), p in zip(chosen, pcts, strict=True)
+    ]
+
+
+def predict(features: dict[str, float], diabetes_diagnosed: bool = False) -> list[DiseaseResult]:
+    """features: 설문 21개 특성(snake_case). sex는 MALE=1, FEMALE=0으로 변환해서 넘긴다."""
+    results: list[DiseaseResult] = []
+    for disease in DISEASES:
+        model, meta = load(disease)
+        cols = meta["features"]
+        diagnosed = (disease == "HYPERTENSION" and int(features["high_bp"]) == 1) or (
+            disease == "DIABETES" and diabetes_diagnosed
+        )
+        if diagnosed:
+            results.append(DiseaseResult(disease, meta["version"], None, "DIAGNOSED", []))
+            continue
+        row = pd.DataFrame([[float(features[c]) for c in cols]], columns=cols, dtype="float32")
+        proba = float(model.predict_proba(row)[0, 1])
+        risk = float(np.round(proba * 100, 2))
+        results.append(
+            DiseaseResult(
+                disease=disease,
+                model_version=meta["version"],
+                risk=risk,
+                level=risk_level(risk, meta["level_thresholds"]),
+                top_factors=top_factors(model, row, cols),
+            )
+        )
+    return results

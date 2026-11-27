@@ -25,5 +25,5 @@ async def get_request_user(
 
 async def get_admin_user(user: Annotated[User, Depends(get_request_user)]) -> User:
     if not user.is_admin:
-        raise AppError(403, "FORBIDDEN", "관리자만 사용할 수 있습니다.")
+        raise AppError(403, "ADMIN_ONLY", "관리자만 사용할 수 있어요.")
     return user

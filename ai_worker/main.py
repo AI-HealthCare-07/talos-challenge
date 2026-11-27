@@ -26,12 +26,16 @@ from app.core.streams import CONSUMER_GROUP
 CONSUMER = f"{socket.gethostname()}-{os.getpid()}"
 
 
+STREAMS = [config.PREDICTION_STREAM, config.TRAINING_STREAM, config.RECOMMENDATION_STREAM]
+
+
 async def ensure_group() -> None:
-    try:
-        await get_redis().xgroup_create(config.PREDICTION_STREAM, CONSUMER_GROUP, id="0", mkstream=True)
-    except ResponseError as e:
-        if "BUSYGROUP" not in str(e):
-            raise
+    for stream in STREAMS:
+        try:
+            await get_redis().xgroup_create(stream, CONSUMER_GROUP, id="0", mkstream=True)
+        except ResponseError as e:
+            if "BUSYGROUP" not in str(e):
+                raise
 
 
 async def heartbeat_loop() -> None:

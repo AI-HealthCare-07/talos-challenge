@@ -1,0 +1,40 @@
+{
+  "async": {
+    "requests": 200,
+    "concurrency": 20,
+    "response_ms": {
+      "p50": 32.4,
+      "p95": 108.6,
+      "max": 165.3
+    },
+    "result_ms": {
+      "p50": 1509.2,
+      "p95": 1758.4
+    },
+    "throughput_rps": 13.0,
+    "other_request_ms": {
+      "p50": 4.5,
+      "p95": 16.8,
+      "max": 69.2
+    }
+  },
+  "sync": {
+    "requests": 200,
+    "concurrency": 20,
+    "response_ms": {
+      "p50": 1318.1,
+      "p95": 1660.2,
+      "max": 1854.7
+    },
+    "result_ms": {
+      "p50": 1318.1,
+      "p95": 1660.2
+    },
+    "throughput_rps": 14.8,
+    "other_request_ms": {
+      "p50": 37.3,
+      "p95": 112.6,
+      "max": 210.9
+    }
+  }
+}

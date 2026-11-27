@@ -42,10 +42,20 @@ async def _final_event(service: PredictionService, prediction: Prediction) -> st
     return None
 
 
+async def _check(service: PredictionService, prediction_id: int) -> str | None:
+    prediction = await Prediction.get(id=prediction_id)
+    return await _final_event(service, prediction)
+
+
+async def _shielded_check(service: PredictionService, prediction_id: int) -> str | None:
+    """브라우저가 화면을 떠나 스트림이 취소돼도 DB 조회는 끝까지 마치게 한다.
+    조회 도중 취소되면 읽다 만 결과가 남은 연결이 풀로 돌아가 다른 요청이 엉뚱한 결과를 받는다."""
+    return await asyncio.shield(_check(service, prediction_id))
+
+
 async def prediction_events(prediction_id: int) -> AsyncIterator[str]:
     service = PredictionService()
-    prediction = await Prediction.get(id=prediction_id)
-    final = await _final_event(service, prediction)
+    final = await _shielded_check(service, prediction_id)
     if final:
         yield final
         return
@@ -63,15 +73,13 @@ async def prediction_events(prediction_id: int) -> AsyncIterator[str]:
                 if payload["event"] == "progress":
                     yield sse("progress", payload["data"])
                 else:  # done / failed → DB에서 최종 상태를 읽어 GET 응답과 같은 모양으로 보냄
-                    await prediction.refresh_from_db()
-                    final = await _final_event(service, prediction)
+                    final = await _shielded_check(service, prediction_id)
                     if final:
                         yield final
                         return
             if now - last_check >= DB_CHECK_SECONDS:
                 last_check = now
-                await prediction.refresh_from_db()
-                final = await _final_event(service, prediction)
+                final = await _shielded_check(service, prediction_id)
                 if final:
                     yield final
                     return

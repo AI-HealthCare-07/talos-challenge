@@ -22,7 +22,7 @@ import pandas as pd
 
 from ai_worker.training.features import ALL_FEATURES, MODIFIABLE_FEATURES, OPTIONAL_DEFAULTS, UNHEALTHY_STATE
 
-ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "models" / "artifacts"
+ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "models" / "artifacts"  # 재학습 모델도 같은 곳에 저장
 DISEASES = ("DIABETES", "HYPERTENSION")
 
 

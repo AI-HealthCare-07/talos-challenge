@@ -25,3 +25,7 @@ async def publish_event(prediction_id: int, event: str, data: dict[str, Any]) ->
     await get_redis().publish(
         channel(prediction_id), json.dumps({"event": event, "data": data}, ensure_ascii=False, default=str)
     )
+
+
+async def enqueue(stream: str, **fields: int | str) -> str:
+    return await get_redis().xadd(stream, {k: str(v) for k, v in fields.items()})

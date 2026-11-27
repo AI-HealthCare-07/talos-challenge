@@ -5,7 +5,7 @@ from tortoise.transactions import in_transaction
 from app.core import config
 from app.core.errors import AppError
 from app.core.jwt.tokens import AccessToken, RefreshToken
-from app.core.utils.security import hash_password, verify_password
+from app.core.utils.security import hash_password_async, verify_password_async
 from app.dtos.auth import LoginRequest, SignUpRequest
 from app.models.users import User
 from app.repositories.user_repository import UserRepository
@@ -28,10 +28,11 @@ class AuthService:
         if await self.user_repo.exists_by_email(email):
             raise AppError(409, "EMAIL_DUPLICATED", "이미 가입된 이메일이에요.", "email")
         now = datetime.now(UTC)
+        hashed = await hash_password_async(data.password)  # 트랜잭션 밖에서 계산(DB 연결을 오래 잡지 않음)
         async with in_transaction():
             user = await self.user_repo.create_user(
                 email=email,
-                hashed_password=hash_password(data.password),
+                hashed_password=hashed,
                 nickname=data.nickname,
                 terms_agreed_at=now,
                 health_data_agreed_at=now,
@@ -53,7 +54,7 @@ class AuthService:
                 "LOGIN_LOCKED",
                 f"로그인 {config.LOGIN_MAX_FAILURES}회 실패로 {config.LOGIN_LOCK_MINUTES}분간 로그인이 제한됩니다.",
             )
-        if not verify_password(data.password, user.hashed_password):
+        if not await verify_password_async(data.password, user.hashed_password):
             count = user.failed_login_count + 1
             if count >= config.LOGIN_MAX_FAILURES:
                 await self.user_repo.update_fields(

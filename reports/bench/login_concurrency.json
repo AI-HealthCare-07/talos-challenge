@@ -1,0 +1,28 @@
+{
+  "before_event_loop": {
+    "logins": 30,
+    "login_ms": {
+      "p50": 2636.1,
+      "p95": 2657.9
+    },
+    "logins_per_sec": 3.8,
+    "other_request_ms": {
+      "p50": 259.7,
+      "p95": 1029.2,
+      "max": 1529.0
+    }
+  },
+  "after_to_thread": {
+    "logins": 30,
+    "login_ms": {
+      "p50": 994.9,
+      "p95": 1549.6
+    },
+    "logins_per_sec": 6.6,
+    "other_request_ms": {
+      "p50": 3.7,
+      "p95": 13.2,
+      "max": 78.3
+    }
+  }
+}

@@ -2,8 +2,8 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
-# LightGBM 실행에 필요한 OpenMP 런타임
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+# LightGBM 실행에 필요한 OpenMP 런타임 + 재학습 데이터 내려받기용 curl
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl && rm -rf /var/lib/apt/lists/*
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
@@ -14,5 +14,7 @@ RUN uv sync --group app --group ai --no-dev --frozen
 
 COPY ./app ./app
 COPY ./ai_worker ./ai_worker
+COPY ./scripts/download_data.sh ./scripts/download_data.sh
 
+ENV PYTHONUNBUFFERED=1
 CMD ["uv", "run", "--no-sync", "python", "-m", "ai_worker.main"]

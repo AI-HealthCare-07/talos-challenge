@@ -4,6 +4,7 @@ from fastapi.responses import ORJSONResponse
 from app.apis.v1 import v1_routers
 from app.core.db.databases import initialize_tortoise
 from app.core.errors import register_error_handlers
+from app.core.request_log import RequestLogMiddleware
 
 app = FastAPI(
     title="RUKA 루카 API",
@@ -17,3 +18,4 @@ initialize_tortoise(app)
 register_error_handlers(app)
 
 app.include_router(v1_routers)
+app.add_middleware(RequestLogMiddleware)  # type: ignore[arg-type]

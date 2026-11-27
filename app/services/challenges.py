@@ -169,7 +169,10 @@ class ChallengeService:
         if challenge is None:
             raise AppError(404, "NOT_FOUND", "챌린지를 찾을 수 없습니다.", "challenge_id")
         async with in_transaction():
-            active = await UserChallenge.filter(user_id=user.id, status=UserChallengeStatus.ACTIVE).select_for_update()
+            # 회원 행 하나만 잠가 같은 회원의 동시 참여를 줄 세운다.
+            # (빈 범위에 SELECT ... FOR UPDATE를 걸면 갭 락끼리 엇갈려 다른 회원 사이에도 교착이 생김 — 부하 테스트에서 발견)
+            await User.select_for_update().get(id=user.id)
+            active = await UserChallenge.filter(user_id=user.id, status=UserChallengeStatus.ACTIVE)
             if any(uc.challenge_id == challenge_id for uc in active):  # type: ignore[attr-defined]
                 raise AppError(409, "CHALLENGE_ALREADY_JOINED", "이미 참여 중인 챌린지예요.")
             if len(active) >= MAX_ACTIVE:

@@ -4,7 +4,7 @@ from decimal import Decimal
 from tortoise.transactions import in_transaction
 
 from app.core.errors import AppError
-from app.core.utils.security import verify_password
+from app.core.utils.security import verify_password_async
 from app.dtos.users import UserUpdateRequest
 from app.models.users import User
 from app.repositories.user_repository import RefreshTokenRepository, UserRepository
@@ -33,7 +33,7 @@ class UserManageService:
 
     async def withdraw(self, user: User, password: str) -> None:
         """비밀번호 확인 후 행 DELETE → 건강 데이터 CASCADE 즉시 삭제 (REQ-USER-006)"""
-        if not verify_password(password, user.hashed_password):
+        if not await verify_password_async(password, user.hashed_password):
             raise AppError(400, "PASSWORD_MISMATCH", "비밀번호가 일치하지 않습니다.", "password")
         async with in_transaction():
             await self.repo.delete(user)

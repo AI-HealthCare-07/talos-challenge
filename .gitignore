@@ -15,3 +15,6 @@ wheels/
 
 # 학습 데이터(약 22MB)는 커밋하지 않음 → scripts/download_data.sh 로 받기
 data/
+
+# redis 로컬 덤프
+dump.rdb

@@ -19,7 +19,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from ai_worker.training.features import ALL_FEATURES, MODIFIABLE_FEATURES, UNHEALTHY_STATE
+from ai_worker.training.features import ALL_FEATURES, MODIFIABLE_FEATURES, OPTIONAL_DEFAULTS, UNHEALTHY_STATE
 
 ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "models" / "artifacts"
 DISEASES = ("DIABETES", "HYPERTENSION")
@@ -34,8 +34,18 @@ class DiseaseResult:
     top_factors: list[dict]
 
 
+def fill_optional(features: dict[str, float]) -> dict[str, float]:
+    """선택 문항이 비어 있으면(None·누락) 학습 데이터 중앙값으로 채운다."""
+    filled = dict(features)
+    for k, v in OPTIONAL_DEFAULTS.items():
+        if filled.get(k) is None:
+            filled[k] = v
+    return filled
+
+
 def input_hash(features: dict[str, float]) -> str:
     """모델 입력 21개 특성을 키 정렬 JSON(BMI 소수 1자리)으로 직렬화한 SHA-256 (ERD surveys.input_hash 규칙)."""
+    features = fill_optional(features)
     normalized = {k: (round(float(features[k]), 1) if k == "bmi" else int(features[k])) for k in ALL_FEATURES}
     raw = json.dumps(normalized, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode()).hexdigest()
@@ -71,6 +81,8 @@ def top_factors(model, row: pd.DataFrame, features: list[str], k: int = 3) -> li
     if total <= 0:
         return []
     pcts = [int(round(v / total * 100)) for _, v in chosen]
+    kept = [(fv, p) for fv, p in zip(chosen, pcts, strict=True) if p > 0]  # 반올림해서 0%가 된 요인은 빼기
+    chosen, pcts = [fv for fv, _ in kept], [p for _, p in kept]
     pcts[0] += 100 - sum(pcts)  # 반올림 오차는 1위 요인에 더해 합을 정확히 100으로 맞춤
     return [
         {"feature": f, "label": MODIFIABLE_FEATURES[f], "contribution_pct": p}
@@ -80,6 +92,7 @@ def top_factors(model, row: pd.DataFrame, features: list[str], k: int = 3) -> li
 
 def predict(features: dict[str, float], diabetes_diagnosed: bool = False) -> list[DiseaseResult]:
     """features: 설문 21개 특성(snake_case). sex는 MALE=1, FEMALE=0으로 변환해서 넘긴다."""
+    features = fill_optional(features)
     results: list[DiseaseResult] = []
     for disease in DISEASES:
         model, meta = load(disease)

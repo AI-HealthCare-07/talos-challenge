@@ -64,3 +64,11 @@ UNHEALTHY_STATE = {
     "smoker": lambda v: v == 1,
     "hvy_alcohol": lambda v: v == 1,
 }
+
+# 선택 문항(답하지 않아도 됨)을 비워 두면 학습 데이터 중앙값으로 채운다
+OPTIONAL_DEFAULTS: dict[str, float] = {
+    "any_healthcare": 1,
+    "no_doc_cost": 0,
+    "education": 5,
+    "income": 7,
+}

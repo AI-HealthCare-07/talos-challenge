@@ -1,60 +1,54 @@
-from httpx import ASGITransport, AsyncClient
-from starlette import status
 from tortoise.contrib.test import TestCase
 
-from app.main import app
+from app.models.users import RefreshToken, User
+from app.tests.helpers import auth, client, signup
 
 
-class TestUserMeApis(TestCase):
-    async def test_get_user_me_success(self):
-        # 사용자 등록 및 로그인
-        email = "me@example.com"
-        signup_data = {
-            "email": email,
-            "password": "Password123!",
-            "name": "내정보테스터",
-            "gender": "FEMALE",
-            "birth_date": "1992-02-02",
-            "phone_number": "01055556666",
+class TestUserMeAPI(TestCase):
+    async def test_get_me(self) -> None:
+        async with client() as c:
+            token = (await signup(c))["access_token"]
+            resp = await c.get("/api/v1/users/me", headers=auth(token))
+        body = resp.json()
+        assert resp.status_code == 200
+        assert body["email"] == "ruka@example.com" and body["nickname"] == "루카"
+        assert body["height_cm"] is None and body["is_admin"] is False and body["agree_model_training"] is False
+        assert body["created_at"].endswith("+09:00")  # DB는 UTC, 응답은 KST
+        assert set(body) == {"id", "email", "nickname", "height_cm", "is_admin", "agree_model_training", "created_at"}
+
+    async def test_patch_only_sent_fields(self) -> None:
+        async with client() as c:
+            token = (await signup(c))["access_token"]
+            resp = await c.patch(
+                "/api/v1/users/me", json={"nickname": "루카짱", "height_cm": 175.0}, headers=auth(token)
+            )
+            agree = await c.patch("/api/v1/users/me", json={"agree_model_training": True}, headers=auth(token))
+        assert resp.status_code == 200 and resp.json()["nickname"] == "루카짱" and resp.json()["height_cm"] == 175.0
+        assert agree.json()["agree_model_training"] is True and agree.json()["nickname"] == "루카짱"
+
+    async def test_patch_out_of_range(self) -> None:
+        async with client() as c:
+            token = (await signup(c))["access_token"]
+            resp = await c.patch("/api/v1/users/me", json={"height_cm": 90}, headers=auth(token))
+        assert resp.status_code == 400
+        assert resp.json() == {
+            "error_detail": "키는 100~230cm 사이로 입력해 주세요.",
+            "code": "OUT_OF_RANGE",
+            "field": "height_cm",
         }
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            await client.post("/api/v1/auth/signup", json=signup_data)
 
-            login_response = await client.post("/api/v1/auth/login", json={"email": email, "password": "Password123!"})
-            access_token = login_response.json()["access_token"]
+    async def test_withdraw_wrong_password(self) -> None:
+        async with client() as c:
+            token = (await signup(c))["access_token"]
+            resp = await c.request("DELETE", "/api/v1/users/me", json={"password": "Wrong123!"}, headers=auth(token))
+        assert resp.status_code == 400 and resp.json()["code"] == "PASSWORD_MISMATCH"
 
-            # 내 정보 조회
-            headers = {"Authorization": f"Bearer {access_token}"}
-            response = await client.get("/api/v1/users/me", headers=headers)
-        assert response.status_code == status.HTTP_200_OK
-        assert response.json()["email"] == email
-        assert response.json()["name"] == "내정보테스터"
-
-    async def test_update_user_me_success(self):
-        # 사용자 등록 및 로그인
-        email = "update_me@example.com"
-        signup_data = {
-            "email": email,
-            "password": "Password123!",
-            "name": "수정전",
-            "gender": "MALE",
-            "birth_date": "1990-10-10",
-            "phone_number": "01077778888",
-        }
-        update_data = {"name": "수정후"}
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            await client.post("/api/v1/auth/signup", json=signup_data)
-
-            login_response = await client.post("/api/v1/auth/login", json={"email": email, "password": "Password123!"})
-            access_token = login_response.json()["access_token"]
-
-            # 내 정보 수정
-            headers = {"Authorization": f"Bearer {access_token}"}
-            response = await client.patch("/api/v1/users/me", json=update_data, headers=headers)
-        assert response.status_code == status.HTTP_200_OK
-        assert response.json()["name"] == "수정후"
-
-    async def test_get_user_me_unauthorized(self):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            response = await client.get("/api/v1/users/me")
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    async def test_withdraw_deletes_user_and_tokens(self) -> None:
+        async with client() as c:
+            token = (await signup(c))["access_token"]
+            resp = await c.request("DELETE", "/api/v1/users/me", json={"password": "Ruka1234!"}, headers=auth(token))
+            after = await c.get("/api/v1/users/me", headers=auth(token))
+        assert resp.status_code == 204 and "Max-Age=0" in resp.headers["set-cookie"]
+        assert await User.filter(email="ruka@example.com").count() == 0
+        assert await RefreshToken.all().count() == 0  # CASCADE
+        assert after.status_code == 401

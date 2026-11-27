@@ -1,41 +1,29 @@
-from datetime import date, datetime
+from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
+from app.core.validators import optional_after_validator, validate_height, validate_nickname
 from app.dtos.base import BaseSerializerModel
-from app.models.users import Gender
-from app.core.validators import optional_after_validator
-from app.core.validators import validate_birthday, validate_phone_number
 
 
 class UserUpdateRequest(BaseModel):
-    name: Annotated[str | None, Field(None, min_length=2, max_length=20)]
-    email: Annotated[
-        EmailStr | None,
-        Field(None, max_length=40),
-    ]
-    phone_number: Annotated[
-        str | None,
-        Field(None, description="Available Format: +8201011112222, 01011112222, 010-1111-2222"),
-        optional_after_validator(validate_phone_number),
-    ]
-    birthday: Annotated[
-        date | None,
-        Field(None, description="Date Format: YYYY-MM-DD"),
-        optional_after_validator(validate_birthday),
-    ]
-    gender: Annotated[
-        Gender | None,
-        Field(None, description="'MALE' or 'FEMALE'"),
-    ]
+    """보낸 항목만 수정 (REQ-USER-005·008)"""
+
+    nickname: Annotated[str | None, Field(None), optional_after_validator(validate_nickname)]
+    height_cm: Annotated[float | None, Field(None), optional_after_validator(validate_height)]
+    agree_model_training: bool | None = None
+
+
+class UserDeleteRequest(BaseModel):
+    password: str
 
 
 class UserInfoResponse(BaseSerializerModel):
     id: int
-    name: str
     email: str
-    phone_number: str
-    birthday: date
-    gender: Gender
+    nickname: str
+    height_cm: float | None
+    is_admin: bool
+    agree_model_training: bool
     created_at: datetime

@@ -1,37 +1,54 @@
-from httpx import ASGITransport, AsyncClient
-from starlette import status
+from datetime import UTC, datetime, timedelta
+
 from tortoise.contrib.test import TestCase
 
-from app.main import app
+from app.models.users import User
+from app.tests.helpers import client, signup
+
+LOGIN = {"email": "ruka@example.com", "password": "Ruka1234!"}
 
 
 class TestLoginAPI(TestCase):
-    async def test_login_success(self):
-        # 먼저 사용자 등록
-        signup_data = {
-            "email": "login_test@example.com",
-            "password": "Password123!",
-            "name": "로그인테스터",
-            "gender": "FEMALE",
-            "birth_date": "1995-05-05",
-            "phone_number": "01011112222",
+    async def test_login_success_sets_cookie(self) -> None:
+        async with client() as c:
+            await signup(c)
+            resp = await c.post("/api/v1/auth/login", json=LOGIN)
+        assert resp.status_code == 200 and resp.json()["access_token"]
+        assert "refresh_token=" in resp.headers["set-cookie"]
+        assert resp.headers["cache-control"] == "no-store"
+
+    async def test_wrong_password_counts_up(self) -> None:
+        async with client() as c:
+            await signup(c)
+            resp = await c.post("/api/v1/auth/login", json={**LOGIN, "password": "Wrong123!"})
+        assert resp.status_code == 401
+        assert resp.json() == {
+            "error_detail": "이메일 또는 비밀번호가 올바르지 않습니다. (1/5회)",
+            "code": "INVALID_CREDENTIALS",
         }
-        login_data = {"email": "login_test@example.com", "password": "Password123!"}
 
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            await client.post("/api/v1/auth/signup", json=signup_data)
+    async def test_five_failures_lock_for_ten_minutes(self) -> None:
+        async with client() as c:
+            await signup(c)
+            codes = [
+                (await c.post("/api/v1/auth/login", json={**LOGIN, "password": "Wrong123!"})).status_code
+                for _ in range(5)
+            ]
+            locked = await c.post("/api/v1/auth/login", json=LOGIN)  # 맞는 비밀번호여도 잠금 중
+        assert codes == [401, 401, 401, 401, 423]
+        assert locked.status_code == 423 and locked.json()["code"] == "LOGIN_LOCKED"
+        user = await User.get(email="ruka@example.com")
+        assert user.locked_until is not None
+        assert timedelta(minutes=9) < user.locked_until - datetime.now(UTC) <= timedelta(minutes=10)
 
-            # 로그인 시도
-            response = await client.post("/api/v1/auth/login", json=login_data)
-        assert response.status_code == status.HTTP_200_OK
-        assert "access_token" in response.json()
-        # 쿠키 검증 대신 응답 헤더 확인
-        assert any("refresh_token" in header for header in response.headers.get_list("set-cookie"))
+    async def test_lock_expires(self) -> None:
+        async with client() as c:
+            await signup(c)
+            await User.filter(email="ruka@example.com").update(locked_until=datetime.now(UTC) - timedelta(seconds=1))
+            resp = await c.post("/api/v1/auth/login", json=LOGIN)
+        assert resp.status_code == 200
 
-    async def test_login_invalid_credentials(self):
-        login_data = {"email": "nonexistent@example.com", "password": "WrongPassword123!"}
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            response = await client.post("/api/v1/auth/login", json=login_data)
-
-        # AuthService.authenticate 에서 실패 시 HTTP_400_BAD_REQUEST 발생
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+    async def test_unknown_email_401(self) -> None:
+        async with client() as c:
+            resp = await c.post("/api/v1/auth/login", json={"email": "nobody@example.com", "password": "Ruka1234!"})
+        assert resp.status_code == 401 and resp.json()["code"] == "INVALID_CREDENTIALS"

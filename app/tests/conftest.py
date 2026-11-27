@@ -14,7 +14,7 @@ from app.core.db.databases import TORTOISE_APP_MODELS
 
 TEST_BASE_URL = "http://test"
 TEST_DB_LABEL = "models"
-TEST_DB_TZ = "Asia/Seoul"
+TEST_DB_TZ = "UTC"
 
 
 def get_test_db_config() -> dict[str, Any]:
@@ -25,6 +25,7 @@ def get_test_db_config() -> dict[str, Any]:
         testing=True,
     )
     tortoise_config["timezone"] = TEST_DB_TZ
+    tortoise_config["use_tz"] = True  # 운영 설정(databases.py)과 같게: datetime은 UTC로 저장
 
     return tortoise_config
 

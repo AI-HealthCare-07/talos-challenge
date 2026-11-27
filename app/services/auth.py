@@ -1,74 +1,72 @@
-from fastapi.exceptions import HTTPException
-from pydantic import EmailStr
-from starlette import status
+from datetime import UTC, datetime, timedelta
+
 from tortoise.transactions import in_transaction
 
+from app.core import config
+from app.core.errors import AppError
+from app.core.jwt.tokens import AccessToken, RefreshToken
+from app.core.utils.security import hash_password, verify_password
 from app.dtos.auth import LoginRequest, SignUpRequest
 from app.models.users import User
 from app.repositories.user_repository import UserRepository
 from app.services.jwt import JwtService
-from app.core.utils.common import normalize_phone_number
-from app.core.jwt.tokens import AccessToken, RefreshToken
-from app.core.utils.security import hash_password, verify_password
+
+INVALID_CREDENTIALS = "이메일 또는 비밀번호가 올바르지 않습니다."
 
 
 class AuthService:
-    def __init__(self):
+    def __init__(self) -> None:
         self.user_repo = UserRepository()
         self.jwt_service = JwtService()
 
-    async def signup(self, data: SignUpRequest) -> User:
-        # 이메일 중복 체크
-        await self.check_email_exists(data.email)
+    async def is_email_available(self, email: str) -> bool:
+        return not await self.user_repo.exists_by_email(email.lower())
 
-        # 입력받은 휴대폰 번호를 노말라이즈
-        normalized_phone_number = normalize_phone_number(data.phone_number)
-
-        # 휴대폰 번호 중복 체크
-        await self.check_phone_number_exists(normalized_phone_number)
-
-        # 유저 생성
+    async def signup(self, data: SignUpRequest) -> tuple[User, dict[str, AccessToken | RefreshToken]]:
+        """가입 즉시 로그인 상태(토큰 발급) → 이어서 POST /surveys (REQ-USER-001)"""
+        email = str(data.email).lower()
+        if await self.user_repo.exists_by_email(email):
+            raise AppError(409, "EMAIL_DUPLICATED", "이미 가입된 이메일이에요.", "email")
+        now = datetime.now(UTC)
         async with in_transaction():
             user = await self.user_repo.create_user(
-                email=data.email,
-                hashed_password=hash_password(data.password),  # 해시화된 비밀번호를 사용
-                name=data.name,
-                phone_number=normalized_phone_number,
-                gender=data.gender,
-                birthday=data.birth_date,
+                email=email,
+                hashed_password=hash_password(data.password),
+                nickname=data.nickname,
+                terms_agreed_at=now,
+                health_data_agreed_at=now,
+                model_training_agreed_at=now if data.agree_model_training else None,
+                last_login=now,
             )
+            tokens = await self.jwt_service.issue_jwt_pair(user)
+        return user, tokens
 
-            return user
-
-    async def authenticate(self, data: LoginRequest) -> User:
-        # 이메일로 사용자 조회
-        email = str(data.email)
-        user = await self.user_repo.get_user_by_email(email)
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="이메일 또는 비밀번호가 올바르지 않습니다."
+    async def login(self, data: LoginRequest) -> dict[str, AccessToken | RefreshToken]:
+        """5회 연속 실패 시 10분 잠금 (REQ-USER-007)"""
+        now = datetime.now(UTC)
+        user = await self.user_repo.get_user_by_email(str(data.email).lower())
+        if user is None:
+            raise AppError(401, "INVALID_CREDENTIALS", INVALID_CREDENTIALS)
+        if user.locked_until and user.locked_until > now:
+            raise AppError(
+                423,
+                "LOGIN_LOCKED",
+                f"로그인 {config.LOGIN_MAX_FAILURES}회 실패로 {config.LOGIN_LOCK_MINUTES}분간 로그인이 제한됩니다.",
             )
-
-        # 비밀번호 검증
         if not verify_password(data.password, user.hashed_password):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="이메일 또는 비밀번호가 올바르지 않습니다."
-            )
-
-        # 활성 사용자 체크
+            count = user.failed_login_count + 1
+            if count >= config.LOGIN_MAX_FAILURES:
+                await self.user_repo.update_fields(
+                    user, failed_login_count=0, locked_until=now + timedelta(minutes=config.LOGIN_LOCK_MINUTES)
+                )
+                raise AppError(
+                    423,
+                    "LOGIN_LOCKED",
+                    f"로그인 {config.LOGIN_MAX_FAILURES}회 실패로 {config.LOGIN_LOCK_MINUTES}분간 로그인이 제한됩니다.",
+                )
+            await self.user_repo.update_fields(user, failed_login_count=count)
+            raise AppError(401, "INVALID_CREDENTIALS", f"{INVALID_CREDENTIALS} ({count}/{config.LOGIN_MAX_FAILURES}회)")
         if not user.is_active:
-            raise HTTPException(status_code=status.HTTP_423_LOCKED, detail="비활성화된 계정입니다.")
-
-        return user
-
-    async def login(self, user: User) -> dict[str, AccessToken | RefreshToken]:
-        await self.user_repo.update_last_login(user.id)
-        return self.jwt_service.issue_jwt_pair(user)
-
-    async def check_email_exists(self, email: str | EmailStr) -> None:
-        if await self.user_repo.exists_by_email(email):
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이미 사용중인 이메일입니다.")
-
-    async def check_phone_number_exists(self, phone_number: str) -> None:
-        if await self.user_repo.exists_by_phone_number(phone_number):
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이미 사용중인 휴대폰 번호입니다.")
+            raise AppError(423, "ACCOUNT_DISABLED", "이용이 정지된 계정입니다.")
+        await self.user_repo.update_fields(user, failed_login_count=0, locked_until=None, last_login=now)
+        return await self.jwt_service.issue_jwt_pair(user)

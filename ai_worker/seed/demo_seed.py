@@ -22,8 +22,8 @@ from tortoise import Tortoise
 from ai_worker.registry import sync_model_versions
 from ai_worker.tasks.predict import process_prediction
 from app.core import config
-from app.core.db.databases import TORTOISE_ORM
 from app.core.dates import today_kst
+from app.core.db.databases import TORTOISE_ORM
 from app.core.features import calc_bmi, input_hash, model_features
 from app.core.seed import seed_master_data
 from app.dtos.auth import SignUpRequest

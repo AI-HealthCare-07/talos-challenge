@@ -7,6 +7,9 @@ from app.core import config
 TORTOISE_APP_MODELS = [
     "aerich.models",
     "app.models.users",
+    "app.models.predictions",
+    "app.models.challenges",
+    "app.models.recommendations",
 ]
 
 TORTOISE_ORM = {
@@ -30,7 +33,9 @@ TORTOISE_ORM = {
             "models": TORTOISE_APP_MODELS,
         },
     },
-    "timezone": "Asia/Seoul",
+    # datetime은 UTC로 저장·조회하고(ERD 규칙) 응답에서만 Asia/Seoul로 바꾼다. *_date 컬럼은 KST 기준 날짜
+    "use_tz": True,
+    "timezone": "UTC",
 }
 
 

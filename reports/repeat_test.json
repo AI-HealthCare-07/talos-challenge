@@ -1,0 +1,67 @@
+{
+  "inference_repeat": {
+    "runs": 1000,
+    "unique_outputs": 1,
+    "input_hash": "4539684ffb92b0f47df3137c4bbfe59c455f6d02ff42ab8730ed7e4f90313e15",
+    "output": [
+      {
+        "disease": "DIABETES",
+        "level": "LOW",
+        "model_version": "diabetes-v1.0.0",
+        "risk": 15.29,
+        "top_factors": [
+          {
+            "contribution_pct": 83,
+            "feature": "bmi",
+            "label": "체질량지수(BMI)"
+          },
+          {
+            "contribution_pct": 9,
+            "feature": "fruits",
+            "label": "과일 섭취"
+          },
+          {
+            "contribution_pct": 8,
+            "feature": "phys_activity",
+            "label": "신체 활동"
+          }
+        ]
+      },
+      {
+        "disease": "HYPERTENSION",
+        "level": "MEDIUM",
+        "model_version": "hypertension-v1.0.0",
+        "risk": 59.75,
+        "top_factors": [
+          {
+            "contribution_pct": 84,
+            "feature": "bmi",
+            "label": "체질량지수(BMI)"
+          },
+          {
+            "contribution_pct": 9,
+            "feature": "phys_activity",
+            "label": "신체 활동"
+          },
+          {
+            "contribution_pct": 7,
+            "feature": "fruits",
+            "label": "과일 섭취"
+          }
+        ]
+      }
+    ]
+  },
+  "retrain_repeat": {
+    "DIABETES": {
+      "max_abs_diff": 0.0,
+      "identical": true,
+      "test_rows": 38052
+    },
+    "HYPERTENSION": {
+      "max_abs_diff": 0.0,
+      "identical": true,
+      "test_rows": 38052
+    }
+  }
+}

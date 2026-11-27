@@ -14,6 +14,7 @@ import json
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 import joblib
 import numpy as np
@@ -52,7 +53,7 @@ def input_hash(features: dict[str, float]) -> str:
 
 
 @cache
-def load(disease: str, version: str | None = None) -> tuple[object, dict]:
+def load(disease: str, version: str | None = None) -> tuple[Any, dict]:
     version = version or f"{disease.lower()}-v1.0.0"
     meta = json.loads((ARTIFACT_DIR / f"{version}.json").read_text(encoding="utf-8"))
     model = joblib.load(ARTIFACT_DIR / f"{version}.joblib")
@@ -84,18 +85,23 @@ def top_factors(model, row: pd.DataFrame, features: list[str], k: int = 3) -> li
     kept = [(fv, p) for fv, p in zip(chosen, pcts, strict=True) if p > 0]  # 반올림해서 0%가 된 요인은 빼기
     chosen, pcts = [fv for fv, _ in kept], [p for _, p in kept]
     pcts[0] += 100 - sum(pcts)  # 반올림 오차는 1위 요인에 더해 합을 정확히 100으로 맞춤
-    return [
-        {"feature": f, "label": MODIFIABLE_FEATURES[f], "contribution_pct": p}
-        for (f, _), p in zip(chosen, pcts, strict=True)
-    ]
+
+    def label(f: str) -> str:
+        return f"BMI {float(values['bmi']):.1f}" if f == "bmi" else MODIFIABLE_FEATURES[f]
+
+    return [{"feature": f, "label": label(f), "contribution_pct": p} for (f, _), p in zip(chosen, pcts, strict=True)]
 
 
-def predict(features: dict[str, float], diabetes_diagnosed: bool = False) -> list[DiseaseResult]:
-    """features: 설문 21개 특성(snake_case). sex는 MALE=1, FEMALE=0으로 변환해서 넘긴다."""
+def predict(
+    features: dict[str, float], diabetes_diagnosed: bool = False, versions: dict[str, str] | None = None
+) -> list[DiseaseResult]:
+    """features: 설문 21개 특성(snake_case). sex는 MALE=1, FEMALE=0으로 변환해서 넘긴다.
+    versions: 질환별로 쓸 모델 버전(예: {"DIABETES": "diabetes-v1.0.0"}). 없으면 v1.0.0
+    """
     features = fill_optional(features)
     results: list[DiseaseResult] = []
     for disease in DISEASES:
-        model, meta = load(disease)
+        model, meta = load(disease, (versions or {}).get(disease))
         cols = meta["features"]
         diagnosed = (disease == "HYPERTENSION" and int(features["high_bp"]) == 1) or (
             disease == "DIABETES" and diabetes_diagnosed
@@ -116,3 +122,34 @@ def predict(features: dict[str, float], diabetes_diagnosed: bool = False) -> lis
             )
         )
     return results
+
+
+def projection(features: dict[str, float], height_cm: float, versions: dict[str, str] | None = None) -> dict:
+    """추천 챌린지를 지켰을 때의 12주 뒤 예상 위험도 (REQ-PRED-007)
+
+    가정: 운동 안 함 → 운동 '예', 과일·채소 안 먹음 → '예', BMI 25 이상 → BMI 2 감소(12주 동안 주 0.5kg 안팎)
+    """
+    features = fill_optional(features)
+    future = dict(features)
+    assumptions: list[str] = []
+    if features["phys_activity"] == 0:
+        future["phys_activity"] = 1
+        assumptions.append("최근 30일 운동 '예'")
+    if features["fruits"] == 0:
+        future["fruits"] = 1
+        assumptions.append("과일 '예'")
+    if features["veggies"] == 0:
+        future["veggies"] = 1
+        assumptions.append("채소 '예'")
+    if features["bmi"] >= 25:
+        future["bmi"] = round(features["bmi"] - 2, 1)
+        kg = round(2 * (height_cm / 100) ** 2)
+        assumptions.append(f"BMI 2 감소(12주 약 {kg}kg)")
+    now = {r.disease: r for r in predict(features, versions=versions)}
+    later = {r.disease: r for r in predict(future, versions=versions)}
+    results = [
+        {"disease": d, "now": now[d].risk, "expected": later[d].risk}
+        for d in DISEASES
+        if now[d].risk is not None and later[d].risk is not None
+    ]
+    return {"weeks": 12, "assumptions": assumptions, "results": results}

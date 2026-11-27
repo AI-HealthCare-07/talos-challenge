@@ -61,8 +61,14 @@ def register_error_handlers(app: FastAPI) -> None:
     async def _validation_error(_: Request, exc: RequestValidationError) -> ORJSONResponse:
         errors = exc.errors()
         first = errors[0] if errors else {}
+        original = (first.get("ctx") or {}).get("error")
+        if original is not None and hasattr(original, "field") and hasattr(original, "code"):
+            # 검증기에서 항목·코드를 직접 지정한 경우 (예: 설문 필수값·범위)
+            return ORJSONResponse(error_body(str(original), original.code, original.field), status_code=400)
         loc = [str(x) for x in first.get("loc", []) if x not in ("body", "query", "path", "header", "cookie")]
         field = ".".join(loc) or None
+        if first.get("type") == "enum":
+            return ORJSONResponse(error_body(_validation_message(first), "INVALID_ENUM", field), status_code=400)
         code = FIELD_CODES.get(loc[0] if loc else "", TYPE_CODES.get(str(first.get("type")), "INVALID_INPUT"))
         return ORJSONResponse(
             jsonable_encoder(error_body(_validation_message(first), code, field)),

@@ -20,6 +20,7 @@ import json
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import joblib
 import lightgbm as lgb
@@ -27,7 +28,14 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    f1_score,
+    precision_recall_curve,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -82,7 +90,7 @@ def split(df: pd.DataFrame, target: str) -> tuple[pd.DataFrame, pd.DataFrame, pd
     return train, valid, test
 
 
-def build_models() -> dict[str, object]:
+def build_models() -> dict[str, Any]:
     return {
         "LOGREG": Pipeline(
             [("scale", StandardScaler()), ("clf", LogisticRegression(max_iter=1000, random_state=SEED))]
@@ -133,6 +141,20 @@ def evaluate(model, x_valid, y_valid, x_test, y_test) -> dict[str, float]:
     }
 
 
+# 같은 Precision에서 Recall 비교 (주 지표 Recall을 임계값 영향 없이 비교, NFR-AI-001)
+PRECISION_TARGETS = {"DIABETES": (0.35, 0.40, 0.45), "HYPERTENSION": (0.60, 0.65, 0.70)}
+
+
+def recall_at_precision(y_valid, p_valid, y_test, p_test, target: float) -> dict[str, float]:  # type: ignore[no-untyped-def]
+    """검증 세트에서 Precision이 target 이상이 되는 가장 낮은 임계값을 찾아 테스트 세트 Recall을 잰다."""
+    precision, _, thresholds = precision_recall_curve(y_valid, p_valid)
+    idx = np.where(precision[:-1] >= target)[0]
+    thr = float(thresholds[idx[0]]) if len(idx) else 1.0
+    pred = p_test >= thr
+    return {"target_precision": target, "threshold": thr, "recall": recall_score(y_test, pred),
+            "precision": precision_score(y_test, pred, zero_division=0)}  # fmt: skip
+
+
 def choose(results: list[Result]) -> Result:
     """테스트 AUC가 가장 높은 모델을 고른다.
 
@@ -156,6 +178,7 @@ def main() -> None:
 
     all_results: list[Result] = []
     summary: dict[str, dict] = {}
+    recall_at_p: dict[str, dict[str, list]] = {}
     for disease, target in TARGETS.items():
         features = FEATURES_BY_DISEASE[disease]
         train, valid, test = split(df, target)
@@ -167,7 +190,7 @@ def main() -> None:
             f"train {len(train):,} / valid {len(valid):,} / test {len(test):,}"
         )
 
-        fitted: dict[str, object] = {}
+        fitted: dict[str, Any] = {}
         results: list[Result] = []
         for name, model in build_models().items():
             t0 = time.perf_counter()
@@ -182,6 +205,9 @@ def main() -> None:
             fitted[name] = model
             results.append(r)
             all_results.append(r)
+            pv, pt = model.predict_proba(x_va)[:, 1], model.predict_proba(x_te)[:, 1]
+            rap = [recall_at_precision(y_va, pv, y_te, pt, t) for t in PRECISION_TARGETS[disease]]
+            recall_at_p.setdefault(disease, {})[name] = rap
 
         best = choose(results)
         version = f"{disease.lower()}-{MODEL_VERSION}"
@@ -213,7 +239,11 @@ def main() -> None:
         print(f"  → 선택: {best.algorithm} ({artifact})")
 
     (args.report / "metrics.json").write_text(
-        json.dumps({"results": [asdict(r) for r in all_results], "selected": summary}, ensure_ascii=False, indent=2),
+        json.dumps(
+            {"results": [asdict(r) for r in all_results], "recall_at_precision": recall_at_p, "selected": summary},
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
 

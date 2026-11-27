@@ -81,3 +81,7 @@ quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "auto"
+
+[[tool.mypy.overrides]]
+module = ["joblib", "joblib.*", "pandas", "pandas.*", "sklearn", "sklearn.*", "lightgbm", "lightgbm.*"]
+ignore_missing_imports = true

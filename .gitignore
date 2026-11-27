@@ -18,3 +18,5 @@ data/
 
 # redis 로컬 덤프
 dump.rdb
+.ccr-ca.crt
+frontend/.vite/

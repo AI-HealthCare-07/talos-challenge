@@ -1,0 +1,89 @@
+"""AI 워커: Redis Stream 소비자 (권장 아키텍처 Producer → Stream → Consumer)
+
+- 소비자 그룹 ai-workers 로 ruka:predictions 메시지를 가져와 예측
+- 10초마다 heartbeat 기록 → /api/v1/health 의 worker 상태
+- 10초마다 60초 넘은 예측을 FAILED(TIMEOUT) 처리
+- 처리하다 죽은 메시지는 XAUTOCLAIM으로 다시 가져옴
+"""
+
+import asyncio
+import os
+import socket
+import time
+
+from redis.exceptions import ResponseError
+from tortoise import Tortoise
+
+from ai_worker.core import default_logger as logger
+from ai_worker.registry import sync_model_versions
+from ai_worker.tasks.predict import fail_timed_out, process_prediction
+from app.core import config
+from app.core.db.databases import TORTOISE_ORM
+from app.core.redis import get_redis
+from app.core.streams import CONSUMER_GROUP
+
+CONSUMER = f"{socket.gethostname()}-{os.getpid()}"
+
+
+async def ensure_group() -> None:
+    try:
+        await get_redis().xgroup_create(config.PREDICTION_STREAM, CONSUMER_GROUP, id="0", mkstream=True)
+    except ResponseError as e:
+        if "BUSYGROUP" not in str(e):
+            raise
+
+
+async def heartbeat_loop() -> None:
+    while True:
+        await get_redis().set(config.WORKER_HEARTBEAT_KEY, str(time.time()), ex=config.WORKER_HEARTBEAT_TTL_SECONDS * 2)
+        await asyncio.sleep(10)
+
+
+async def watchdog_loop() -> None:
+    while True:
+        try:
+            ids = await fail_timed_out(60)
+            if ids:
+                logger.warning("timed out predictions: %s", ids)
+        except Exception:  # noqa: BLE001
+            logger.exception("watchdog error")
+        await asyncio.sleep(10)
+
+
+async def handle(messages: list) -> None:  # type: ignore[type-arg]
+    redis = get_redis()
+    for _stream, entries in messages:
+        for msg_id, fields in entries:
+            await process_prediction(int(fields["prediction_id"]))
+            await redis.xack(config.PREDICTION_STREAM, CONSUMER_GROUP, msg_id)
+
+
+async def consume_loop() -> None:
+    redis = get_redis()
+    while True:
+        claimed = await redis.xautoclaim(
+            config.PREDICTION_STREAM, CONSUMER_GROUP, CONSUMER, min_idle_time=30_000, count=10
+        )
+        if claimed and claimed[1]:
+            await handle([(config.PREDICTION_STREAM, claimed[1])])
+        messages = await redis.xreadgroup(
+            CONSUMER_GROUP, CONSUMER, {config.PREDICTION_STREAM: ">"}, count=10, block=5000
+        )
+        if messages:
+            await handle(messages)
+
+
+async def main() -> None:
+    await Tortoise.init(config=TORTOISE_ORM)
+    active = await sync_model_versions()
+    logger.info("active models: %s", {d: m.version for d, m in active.items()})
+    await ensure_group()
+    logger.info("AI worker %s started", CONSUMER)
+    try:
+        await asyncio.gather(heartbeat_loop(), watchdog_loop(), consume_loop())
+    finally:
+        await Tortoise.close_connections()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

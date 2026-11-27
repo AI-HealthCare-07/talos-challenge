@@ -15,7 +15,7 @@ def test_same_input_same_output() -> None:
 
 def test_risk_range_and_top_factors_sum_100() -> None:
     for r in predict(BASE):
-        assert 0 <= r.risk <= 100
+        assert r.risk is not None and 0 <= r.risk <= 100
         assert r.level in {"LOW", "MEDIUM", "HIGH"}
         assert sum(f["contribution_pct"] for f in r.top_factors) == 100
 

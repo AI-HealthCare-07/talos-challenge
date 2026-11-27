@@ -46,10 +46,10 @@ FEATURES_BY_DISEASE: dict[str, list[str]] = {
 
 # 사용자가 생활습관으로 바꿀 수 있는 요인 (TOP3 위험 요인은 이 안에서만 고른다)
 MODIFIABLE_FEATURES: dict[str, str] = {
-    "bmi": "체질량지수(BMI)",
-    "phys_activity": "신체 활동",
-    "fruits": "과일 섭취",
-    "veggies": "채소 섭취",
+    "bmi": "BMI",  # 화면에는 "BMI 32.8"처럼 값과 함께 표시
+    "phys_activity": "신체활동 부족",
+    "fruits": "과일 섭취 부족",
+    "veggies": "채소 섭취 부족",
     "smoker": "흡연",
     "hvy_alcohol": "과음",
 }

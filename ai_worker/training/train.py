@@ -20,6 +20,7 @@ import json
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import joblib
 import lightgbm as lgb
@@ -82,7 +83,7 @@ def split(df: pd.DataFrame, target: str) -> tuple[pd.DataFrame, pd.DataFrame, pd
     return train, valid, test
 
 
-def build_models() -> dict[str, object]:
+def build_models() -> dict[str, Any]:
     return {
         "LOGREG": Pipeline(
             [("scale", StandardScaler()), ("clf", LogisticRegression(max_iter=1000, random_state=SEED))]

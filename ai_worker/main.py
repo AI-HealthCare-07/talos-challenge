@@ -20,6 +20,7 @@ from ai_worker.tasks.predict import fail_timed_out, process_prediction
 from app.core import config
 from app.core.db.databases import TORTOISE_ORM
 from app.core.redis import get_redis
+from app.core.seed import seed_master_data
 from app.core.streams import CONSUMER_GROUP
 
 CONSUMER = f"{socket.gethostname()}-{os.getpid()}"
@@ -75,6 +76,7 @@ async def consume_loop() -> None:
 
 async def main() -> None:
     await Tortoise.init(config=TORTOISE_ORM)
+    await seed_master_data()
     active = await sync_model_versions()
     logger.info("active models: %s", {d: m.version for d, m in active.items()})
     await ensure_group()

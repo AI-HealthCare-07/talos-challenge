@@ -37,6 +37,9 @@ FIELD_CODES = {
     "agree_health_data": "REQUIRED_AGREEMENT",
     "height_cm": "OUT_OF_RANGE",
     "weight_kg": "OUT_OF_RANGE",
+    "steps": "OUT_OF_RANGE",
+    "water_cups": "OUT_OF_RANGE",
+    "exercise_min": "OUT_OF_RANGE",
 }
 TYPE_CODES = {
     "missing": "REQUIRED_FIELD",
@@ -47,7 +50,18 @@ TYPE_CODES = {
 }
 
 
+# 범위 오류를 사람이 읽는 문장으로 (API 명세서 예시 문구)
+FIELD_MESSAGES = {
+    "steps": "걸음 수는 0~100,000 사이로 입력해 주세요.",
+    "water_cups": "물은 0~30잔 사이로 입력해 주세요.",
+    "exercise_min": "운동 시간은 0~600분, 10분 단위로 입력해 주세요.",
+}
+
+
 def _validation_message(err: dict[str, Any]) -> str:
+    loc = [str(x) for x in err.get("loc", [])]
+    if loc and loc[-1] in FIELD_MESSAGES and err.get("type") != "missing":
+        return FIELD_MESSAGES[loc[-1]]
     msg = str(err.get("msg", "입력값을 확인해 주세요."))
     return msg.removeprefix("Value error, ")
 
@@ -67,7 +81,7 @@ def register_error_handlers(app: FastAPI) -> None:
             return ORJSONResponse(error_body(str(original), original.code, original.field), status_code=400)
         loc = [str(x) for x in first.get("loc", []) if x not in ("body", "query", "path", "header", "cookie")]
         field = ".".join(loc) or None
-        if first.get("type") == "enum":
+        if first.get("type") in ("enum", "literal_error"):
             return ORJSONResponse(error_body(_validation_message(first), "INVALID_ENUM", field), status_code=400)
         code = FIELD_CODES.get(loc[0] if loc else "", TYPE_CODES.get(str(first.get("type")), "INVALID_INPUT"))
         return ORJSONResponse(

@@ -1,46 +1,42 @@
-from httpx import ASGITransport, AsyncClient
-from starlette import status
 from tortoise.contrib.test import TestCase
 
-from app.main import app
+from app.models.users import RefreshToken
+from app.tests.helpers import client, signup
 
 
-class TestJWTTokenRefreshAPI(TestCase):
-    async def test_token_refresh_success(self):
-        # 사용자 등록 및 로그인하여 리프레시 토큰 획득
-        signup_data = {
-            "email": "refresh@example.com",
-            "password": "Password123!",
-            "name": "리프레시테스터",
-            "gender": "MALE",
-            "birth_date": "1990-01-01",
-            "phone_number": "01099998888",
-        }
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            await client.post("/api/v1/auth/signup", json=signup_data)
+class TestTokenAPI(TestCase):
+    async def test_refresh_with_cookie(self) -> None:
+        async with client() as c:
+            await signup(c)
+            resp = await c.get("/api/v1/auth/token/refresh")
+        assert resp.status_code == 200 and resp.json()["access_token"]
 
-            login_response = await client.post(
-                "/api/v1/auth/login", json={"email": "refresh@example.com", "password": "Password123!"}
-            )
+    async def test_refresh_without_cookie_401(self) -> None:
+        async with client() as c:
+            resp = await c.get("/api/v1/auth/token/refresh")
+        assert resp.status_code == 401 and resp.json()["code"] == "REFRESH_INVALID"
 
-            # 쿠키에서 refresh_token 추출
-            set_cookie = login_response.headers.get("set-cookie")
-            refresh_token = ""
-            if set_cookie:
-                import re
+    async def test_logout_revokes_refresh_token(self) -> None:
+        async with client() as c:
+            await signup(c)
+            token = c.cookies.get("refresh_token")
+            assert token
+            out = await c.post("/api/v1/auth/logout")
+            c.cookies.set("refresh_token", token, path="/api/v1/auth")  # 폐기된 토큰을 다시 써 봄
+            again = await c.get("/api/v1/auth/token/refresh")
+        assert out.status_code == 200 and out.json() == {"detail": "로그아웃되었습니다."}
+        assert "Max-Age=0" in out.headers["set-cookie"]
+        assert again.status_code == 401 and again.json()["code"] == "REFRESH_INVALID"
+        assert await RefreshToken.filter(revoked_at__isnull=False).count() == 1
 
-                match = re.search(r"refresh_token=([^;]+)", set_cookie)
-                if match:
-                    refresh_token = match.group(1)
+    async def test_logout_without_cookie_401(self) -> None:
+        async with client() as c:
+            resp = await c.post("/api/v1/auth/logout")
+        assert resp.status_code == 401 and resp.json()["code"] == "REFRESH_INVALID"
 
-            # 토큰 갱신 시도
-            client.cookies["refresh_token"] = refresh_token
-            response = await client.get("/api/v1/auth/token/refresh")
-        assert response.status_code == status.HTTP_200_OK
-        assert "access_token" in response.json()
-
-    async def test_token_refresh_missing_token(self):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            response = await client.get("/api/v1/auth/token/refresh")
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
-        assert response.json()["detail"] == "Refresh token is missing."
+    async def test_invalid_access_token_401(self) -> None:
+        async with client() as c:
+            resp = await c.get("/api/v1/users/me", headers={"Authorization": "Bearer abc.def.ghi"})
+            none = await c.get("/api/v1/users/me")
+        assert resp.status_code == 401 and resp.json()["code"] == "INVALID_TOKEN"
+        assert none.status_code == 401 and none.json()["code"] == "UNAUTHORIZED"

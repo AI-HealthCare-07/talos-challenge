@@ -8,12 +8,13 @@ FIRST = {
     "phys_hlth": 2, "diff_walk": 0, "sex": 1, "age_group": 7,
 }  # fmt: skip
 WEEKLY = {**FIRST, "bmi": 32.4, "phys_activity": 1, "fruits": 1}
-PROJECTION = {**FIRST, "phys_activity": 1, "bmi": round(FIRST["bmi"] - 1, 1)}
+# 12주 예상: 추천 챌린지를 지켰다고 가정(운동 예, 과일 예, BMI 2 감소 ≈ 12주 약 6kg)
+PROJECTION = {**FIRST, "phys_activity": 1, "fruits": 1, "bmi": round(FIRST["bmi"] - 2, 1)}
 
 EXPECTED = {
     "first": {"DIABETES": (32.2, "MEDIUM"), "HYPERTENSION": (72.85, "HIGH")},
     "weekly": {"DIABETES": (27.79, "LOW"), "HYPERTENSION": (69.3, "HIGH")},
-    "projection": {"DIABETES": (28.89, "LOW"), "HYPERTENSION": (70.11, "HIGH")},
+    "projection": {"DIABETES": (24.36, "LOW"), "HYPERTENSION": (66.86, "HIGH")},
 }
 
 

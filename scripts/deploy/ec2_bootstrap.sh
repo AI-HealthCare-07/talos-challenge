@@ -36,6 +36,8 @@ systemctl enable --now docker
 say "3/8 코드 받기 ($BRANCH)"
 if [ ! -d "$APP_DIR/.git" ]; then
   git clone --depth 1 -b "$BRANCH" "$REPO_URL" "$APP_DIR"
+else
+  git -C "$APP_DIR" pull --ff-only || true   # 다시 실행할 때는 최신 코드로
 fi
 cd "$APP_DIR"
 
@@ -48,8 +50,9 @@ say "도메인 $DOMAIN"
 say "5/8 .env 만들기 (비밀값은 이 서버에서만 새로 생성)"
 rand() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
 if [ ! -f .env ]; then
-  DEMO_PW="Ruka-$(rand 8)!"
-  ADMIN_PW="Admin-$(rand 10)!"
+  # 가입 규칙(영문·숫자·특수문자)을 항상 만족하도록 숫자를 하나 붙인다 (랜덤 문자열에 숫자가 없을 수 있음)
+  DEMO_PW="Ruka-$(rand 8)7!"
+  ADMIN_PW="Admin-$(rand 10)7!"
   cat > .env <<EOF
 COMPOSE_PROJECT_NAME=ruka
 ENV=prod
@@ -84,10 +87,11 @@ done
 curl -fs http://localhost/api/v1/health && say "API 정상"
 
 say "7/8 시연 계정 만들기"
-docker compose exec -T ai-worker uv run --no-sync python -m ai_worker.seed.demo_seed --admin || say "시연 계정 만들기 실패 (나중에 다시 실행)"
+# </dev/null 필수: 'curl | bash'로 실행되면 stdin이 이 스크립트 자체라서, exec가 나머지 줄을 먹어 버린다
+docker compose exec -T ai-worker uv run --no-sync python -m ai_worker.seed.demo_seed --admin </dev/null || say "시연 계정 만들기 실패 (나중에 다시 실행)"
 
 say "8/8 HTTPS 인증서 ($DOMAIN)"
-if docker run --rm \
+if docker run --rm </dev/null \
     -v ruka_certbot_www:/var/www/certbot \
     -v ruka_letsencrypt:/etc/letsencrypt \
     certbot/certbot certonly --webroot -w /var/www/certbot \

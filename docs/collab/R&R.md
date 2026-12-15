@@ -1,7 +1,7 @@
 # R&R · 협업 방식
 
-RUKA는 운영진 확인을 받은 1인 프로젝트입니다. 사람은 강재우 한 명이고, 설계·구현·테스트·문서 작업은 AI 코딩 에이전트(Claude)에게 맡겼습니다.
-혼자 하더라도 결정과 작업의 경계를 나누고, 그 기록을 GitHub에 남기는 방식으로 진행했습니다.
+RUKA는 운영진 확인을 받은 1인 프로젝트입니다. 사람은 강재우 한 명이고 설계·구현·테스트·문서 작업은 AI 코딩 에이전트(Claude)에게 맡겼습니다.
+혼자 하더라도 결정과 작업의 경계를 나누고 그 기록을 GitHub에 남기는 방식으로 진행했습니다.
 
 ## 1. 역할 분담
 
@@ -82,5 +82,5 @@ PR 기록 (모두 develop 기준, 마지막에 develop → main)
 
 ## 5. 저장소 운영
 
-- 학원 조직 레포(`AI-HealthCare-07/talos-challenge`)는 개발 초기에 push 권한이 막혀 있었습니다. 그래서 개인 레포(`jaewoojaewoo777-rgb/talos-challenge`)에서 이슈·PR·마일스톤을 운영하고, 완성본을 조직 레포에 옮기는 방식으로 진행했습니다(자세한 내용은 [트러블슈팅](../troubleshooting.md) 7번).
+- 학원 조직 레포(`AI-HealthCare-07/talos-challenge`)는 개발 초기에 push 권한이 막혀 있었습니다. 그래서 개인 레포(`jaewoojaewoo777-rgb/talos-challenge`)에서 이슈·PR·마일스톤을 운영하고 완성본을 조직 레포에 옮기는 방식으로 진행했습니다(자세한 내용은 [트러블슈팅](../troubleshooting.md) 7번).
 - 비밀값(Claude API 키, DB 비밀번호, JWT 키)은 `.env`로만 관리하고 저장소에는 `envs/example.*.env` 예시 파일만 둡니다.

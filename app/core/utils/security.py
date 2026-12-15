@@ -2,9 +2,13 @@ import asyncio
 
 from passlib.context import CryptContext
 
+# bcrypt 비용 12(passlib 기본) → 10. EC2 t3.small(2 vCPU)에서 동시 50명 부하 시 가입 P95가 4.4초로
+# 목표(3초)를 넘었다. 10은 OWASP 권장 최소값(10 이상)을 지키면서 해시 1회 시간을 약 1/4로 줄인다.
+# 기존 비용 12로 저장된 해시도 해시 문자열 안의 비용을 읽어 그대로 검증된다.
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto",
+    bcrypt__rounds=10,
 )
 
 

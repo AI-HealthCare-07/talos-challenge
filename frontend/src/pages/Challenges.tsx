@@ -83,10 +83,10 @@ export default function Challenges() {
         </div>
       </div>
 
-      <div className="grid-2" style={{ gridTemplateColumns: "minmax(0,2fr) minmax(280px,1fr)", alignItems: "start" }}>
+      <div className="ch-layout">
         <div className="stack">
           {tab === "all" && (
-            <div className="row wrap" style={{ gap: 8 }}>
+            <div className="ch-cats" role="group" aria-label="분류">
               {CATS.map((c) => (
                 <button key={c} className={`chip ${cat === c ? "solid" : "line"}`} style={{ border: 0, cursor: "pointer", padding: "8px 14px" }} onClick={() => setCat(c)} aria-pressed={cat === c}>
                   {c ? CATEGORY[c] : "전체"}
@@ -98,18 +98,18 @@ export default function Challenges() {
           {shown.map((c) => {
             const uc = mine.find((m) => m.challenge.id === c.id);
             return (
-              <div key={c.id} className="card between" style={{ padding: "18px 20px", borderColor: c.joined ? "var(--primary)" : undefined }}>
-                <div className="stack-sm" style={{ gap: 4 }}>
+              <div key={c.id} className="card between ch-card" style={{ borderColor: c.joined ? "var(--primary)" : undefined }}>
+                <div className="stack-sm ch-card-text">
                   <b>{c.title}</b>
                   <span className="small muted">{CATEGORY[c.category]} · {frequency(c.frequency_per_week)}{c.description ? ` · ${c.description}` : ""}</span>
                 </div>
                 {c.joined && uc ? (
-                  <span className="row" style={{ gap: 8 }}>
+                  <span className="row ch-card-act">
                     <span className="chip">참여 중</span>
                     <button className="link-btn small muted" onClick={() => setConfirm(uc)}>그만두기</button>
                   </span>
                 ) : (
-                  <button className="btn sm ghost" onClick={() => join(c)}>참여하기</button>
+                  <button className="btn sm ghost ch-card-act" onClick={() => join(c)}>참여하기</button>
                 )}
               </div>
             );

@@ -99,7 +99,7 @@ export default function Survey({ kind }: Props) {
       )}
       <div className="stack-sm">
         <div className="between small muted">
-          <span>질문 {idx + 1} / {total}{kind === "INITIAL" && " · 필수 18 + 선택 4"}</span>
+          <span>질문 {idx + 1} / {total}{kind === "INITIAL" && ` · 필수 18 + 선택 4${total > 22 ? " + 추가 1" : ""}`}</span>
           <span>{progress}%</span>
         </div>
         <div className="bar"><span style={{ width: `${progress}%` }} /></div>

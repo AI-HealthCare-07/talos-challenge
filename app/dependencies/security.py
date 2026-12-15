@@ -1,20 +1,29 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.errors import AppError
 from app.models.users import User
 from app.repositories.user_repository import UserRepository
 from app.services.jwt import JwtService
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
-async def get_request_user(credential: Annotated[HTTPAuthorizationCredentials, Depends(security)]) -> User:
-    token = credential.credentials
-    verified = JwtService().verify_jwt(token=token, token_type="access")
-    user_id = verified.payload["user_id"]
-    user = await UserRepository().get_user(user_id)
-    if not user:
-        raise HTTPException(detail="Authenticate Failed.", status_code=status.HTTP_401_UNAUTHORIZED)
+async def get_request_user(
+    credential: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+) -> User:
+    if credential is None:
+        raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
+    verified = JwtService().verify_jwt(token=credential.credentials, token_type="access")
+    user = await UserRepository().get_user(verified.payload["user_id"])
+    if user is None or not user.is_active:
+        raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
+    return user
+
+
+async def get_admin_user(user: Annotated[User, Depends(get_request_user)]) -> User:
+    if not user.is_admin:
+        raise AppError(403, "ADMIN_ONLY", "관리자만 사용할 수 있어요.")
     return user

@@ -1,0 +1,301 @@
+{
+  "results": [
+    {
+      "disease": "DIABETES",
+      "algorithm": "LOGREG",
+      "auc": 0.8211189900973563,
+      "pr_auc": 0.3978018143236353,
+      "recall": 0.6033572236891739,
+      "precision": 0.36484945255474455,
+      "f1": 0.454726368159204,
+      "threshold": 0.21,
+      "valid_auc": 0.8208722101122722,
+      "train_seconds": 0.14913958300007835,
+      "predict_ms_per_1k": 0.1972824555841895
+    },
+    {
+      "disease": "DIABETES",
+      "algorithm": "RANDOM_FOREST",
+      "auc": 0.826731882826875,
+      "pr_auc": 0.42641376104005924,
+      "recall": 0.5854394568087514,
+      "precision": 0.38401583570456516,
+      "f1": 0.4638027642883825,
+      "threshold": 0.24,
+      "valid_auc": 0.8245976197949212,
+      "train_seconds": 9.196557643000006,
+      "predict_ms_per_1k": 12.567968175132066
+    },
+    {
+      "disease": "DIABETES",
+      "algorithm": "LIGHTGBM",
+      "auc": 0.830124233689721,
+      "pr_auc": 0.4281917034470862,
+      "recall": 0.5990192380233874,
+      "precision": 0.38816915179662675,
+      "f1": 0.47107683180065263,
+      "threshold": 0.24,
+      "valid_auc": 0.8289948024798361,
+      "train_seconds": 8.109369519999973,
+      "predict_ms_per_1k": 15.67647463996531
+    },
+    {
+      "disease": "HYPERTENSION",
+      "algorithm": "LOGREG",
+      "auc": 0.797970460348867,
+      "pr_auc": 0.724932703380789,
+      "recall": 0.8524258760107817,
+      "precision": 0.5991646572511196,
+      "f1": 0.7037018306867604,
+      "threshold": 0.32,
+      "valid_auc": 0.7982370190131178,
+      "train_seconds": 0.14666398500003197,
+      "predict_ms_per_1k": 0.9174239724639446
+    },
+    {
+      "disease": "HYPERTENSION",
+      "algorithm": "RANDOM_FOREST",
+      "auc": 0.8020636225757389,
+      "pr_auc": 0.7361800702865601,
+      "recall": 0.8252879196275422,
+      "precision": 0.6168498168498169,
+      "f1": 0.7060056597840897,
+      "threshold": 0.37,
+      "valid_auc": 0.8020836975271098,
+      "train_seconds": 8.364930330000107,
+      "predict_ms_per_1k": 14.185517528639917
+    },
+    {
+      "disease": "HYPERTENSION",
+      "algorithm": "LIGHTGBM",
+      "auc": 0.8042577911995819,
+      "pr_auc": 0.7392452192527337,
+      "recall": 0.8133423180592992,
+      "precision": 0.6249470463638503,
+      "f1": 0.706806143362879,
+      "threshold": 0.37,
+      "valid_auc": 0.8047455170950168,
+      "train_seconds": 8.362329020000061,
+      "predict_ms_per_1k": 15.469091795434162
+    }
+  ],
+  "recall_at_precision": {
+    "DIABETES": {
+      "LOGREG": [
+        {
+          "target_precision": 0.35,
+          "threshold": 0.1850783611267536,
+          "recall": 0.6597510373443983,
+          "precision": 0.34719602977667496
+        },
+        {
+          "target_precision": 0.4,
+          "threshold": 0.25290959169125016,
+          "recall": 0.508298755186722,
+          "precision": 0.39052311259237793
+        },
+        {
+          "target_precision": 0.45,
+          "threshold": 0.3486148786216768,
+          "recall": 0.34288947566955863,
+          "precision": 0.4545
+        }
+      ],
+      "RANDOM_FOREST": [
+        {
+          "target_precision": 0.35,
+          "threshold": 0.20003010286971518,
+          "recall": 0.6767257638626933,
+          "precision": 0.3529758976881456
+        },
+        {
+          "target_precision": 0.4,
+          "threshold": 0.25686293148152445,
+          "recall": 0.5477178423236515,
+          "precision": 0.4004964832436905
+        },
+        {
+          "target_precision": 0.45,
+          "threshold": 0.3147858680744945,
+          "recall": 0.41380611090154656,
+          "precision": 0.4502359942540529
+        }
+      ],
+      "LIGHTGBM": [
+        {
+          "target_precision": 0.35,
+          "threshold": 0.1926720699923743,
+          "recall": 0.6886080724254998,
+          "precision": 0.3521751712163596
+        },
+        {
+          "target_precision": 0.4,
+          "threshold": 0.2573418021467678,
+          "recall": 0.561863447755564,
+          "precision": 0.3989554037766171
+        },
+        {
+          "target_precision": 0.45,
+          "threshold": 0.327110833830514,
+          "recall": 0.4285175405507356,
+          "precision": 0.4473321519984249
+        }
+      ]
+    },
+    "HYPERTENSION": {
+      "LOGREG": [
+        {
+          "target_precision": 0.6,
+          "threshold": 0.317727019603314,
+          "recall": 0.8545086988483215,
+          "precision": 0.5982073934299683
+        },
+        {
+          "target_precision": 0.65,
+          "threshold": 0.4156635174609807,
+          "recall": 0.7506738544474394,
+          "precision": 0.6508046099102448
+        },
+        {
+          "target_precision": 0.7,
+          "threshold": 0.5063872026164712,
+          "recall": 0.6347096299926489,
+          "precision": 0.700304156809733
+        }
+      ],
+      "RANDOM_FOREST": [
+        {
+          "target_precision": 0.6,
+          "threshold": 0.3413658825002009,
+          "recall": 0.8561014457240872,
+          "precision": 0.6016445669020148
+        },
+        {
+          "target_precision": 0.65,
+          "threshold": 0.42810250510085296,
+          "recall": 0.756370987503063,
+          "precision": 0.6519695849614532
+        },
+        {
+          "target_precision": 0.7,
+          "threshold": 0.5033930086741916,
+          "recall": 0.6503308012741975,
+          "precision": 0.6969080286220705
+        }
+      ],
+      "LIGHTGBM": [
+        {
+          "target_precision": 0.6,
+          "threshold": 0.3199080263337211,
+          "recall": 0.8606346483704974,
+          "precision": 0.601078167115903
+        },
+        {
+          "target_precision": 0.65,
+          "threshold": 0.42035272768436693,
+          "recall": 0.7645797598627787,
+          "precision": 0.6498151715520383
+        },
+        {
+          "target_precision": 0.7,
+          "threshold": 0.5104358320528318,
+          "recall": 0.6594584660622397,
+          "precision": 0.6977573243453461
+        }
+      ]
+    }
+  },
+  "selected": {
+    "DIABETES": {
+      "disease": "DIABETES",
+      "version": "diabetes-v1.0.0",
+      "algorithm": "LIGHTGBM",
+      "target": "Diabetes_binary",
+      "features": [
+        "high_bp",
+        "high_chol",
+        "chol_check",
+        "bmi",
+        "smoker",
+        "stroke",
+        "heart_disease",
+        "phys_activity",
+        "fruits",
+        "veggies",
+        "hvy_alcohol",
+        "any_healthcare",
+        "no_doc_cost",
+        "gen_hlth",
+        "ment_hlth",
+        "phys_hlth",
+        "diff_walk",
+        "sex",
+        "age_group",
+        "education",
+        "income"
+      ],
+      "metric_split": "TEST",
+      "auc": 0.8301,
+      "pr_auc": 0.4282,
+      "f1": 0.4711,
+      "recall": 0.599,
+      "precision_score": 0.3882,
+      "decision_threshold": 0.24,
+      "train_rows": 177576,
+      "valid_rows": 38052,
+      "test_rows": 38052,
+      "random_seed": 42,
+      "level_thresholds": {
+        "low": 30,
+        "high": 60
+      },
+      "data_sha256": "19f367e3e3350768f0c144c5d73ee5b355f67a57eaaa86ca7bd8aec594d8b1d0",
+      "artifact_path": "ai_worker/models/artifacts/diabetes-v1.0.0.joblib"
+    },
+    "HYPERTENSION": {
+      "disease": "HYPERTENSION",
+      "version": "hypertension-v1.0.0",
+      "algorithm": "LIGHTGBM",
+      "target": "high_bp",
+      "features": [
+        "high_chol",
+        "chol_check",
+        "bmi",
+        "smoker",
+        "stroke",
+        "heart_disease",
+        "phys_activity",
+        "fruits",
+        "veggies",
+        "hvy_alcohol",
+        "any_healthcare",
+        "no_doc_cost",
+        "gen_hlth",
+        "ment_hlth",
+        "phys_hlth",
+        "diff_walk",
+        "sex",
+        "age_group",
+        "education",
+        "income"
+      ],
+      "metric_split": "TEST",
+      "auc": 0.8043,
+      "pr_auc": 0.7392,
+      "f1": 0.7068,
+      "recall": 0.8133,
+      "precision_score": 0.6249,
+      "decision_threshold": 0.37,
+      "train_rows": 177576,
+      "valid_rows": 38052,
+      "test_rows": 38052,
+      "random_seed": 42,
+      "level_thresholds": {
+        "low": 30,
+        "high": 60
+      },
+      "data_sha256": "19f367e3e3350768f0c144c5d73ee5b355f67a57eaaa86ca7bd8aec594d8b1d0",
+      "artifact_path": "ai_worker/models/artifacts/hypertension-v1.0.0.joblib"
+    }
+  }
+}

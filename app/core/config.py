@@ -26,7 +26,7 @@ class Config(BaseSettings):
     DB_PORT: int = 3306
     DB_USER: str = "root"
     DB_PASSWORD: str = "pw1234"
-    DB_NAME: str = "ai_health"
+    DB_NAME: str = "ruka"
     DB_CONNECT_TIMEOUT: int = 5
     DB_CONNECTION_POOL_MAXSIZE: int = 10
 
@@ -36,3 +36,19 @@ class Config(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 14 * 24 * 60
     JWT_LEEWAY: int = 5
+
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_LOCK_MINUTES: int = 10
+
+    REDIS_URL: str = "redis://localhost:6379/0"
+    PREDICTION_STREAM: str = "ruka:predictions"
+    TRAINING_STREAM: str = "ruka:training"
+    RECOMMENDATION_STREAM: str = "ruka:recommendations"
+    DATA_PATH: str = "data/diabetes_binary_health_indicators_BRFSS2015.csv"
+    ARTIFACT_DIR: str = str(Path(__file__).resolve().parents[2] / "ai_worker" / "models" / "artifacts")
+
+    ANTHROPIC_API_KEY: str = ""
+    LLM_MODEL: str = "claude-haiku-5-5"  # 개발 기간 Haiku, 배포 기간 Sonnet(claude-sonnet-5-5) — .env로 바꿈
+    LLM_TIMEOUT_SECONDS: float = 8.0
+    WORKER_HEARTBEAT_KEY: str = "ruka:worker:heartbeat"
+    WORKER_HEARTBEAT_TTL_SECONDS: int = 30

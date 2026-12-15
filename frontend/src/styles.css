@@ -122,6 +122,15 @@ h1, h2, h3, p { margin: 0; }
 .cal b.today { outline: 2px solid var(--primary); }
 .cal b.off { color: #bdbad3; }
 
+/* 챌린지(10 화면): 목록 + 오른쪽 달성률 */
+.ch-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.ch-cats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ch-cats::-webkit-scrollbar { display: none; }
+.ch-cats .chip { flex: none; }
+.ch-card { padding: 18px 20px; }
+.ch-card-text { gap: 4px; flex: 1; min-width: 0; }
+.ch-card-act { flex: none; gap: 8px; white-space: nowrap; }
+
 /* 모바일(15 화면): 사이드바 → 아래 탭 4개 */
 @media (max-width: 860px) {
   .shell, .focus-page { padding: 0; }
@@ -135,5 +144,10 @@ h1, h2, h3, p { margin: 0; }
   .tabs-bottom a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 0; }
   .tabs-bottom a.active { color: var(--primary); }
   .card { padding: 20px; }
+  .ch-cats { margin: 0 -18px; padding: 0 18px; }
+  .ch-card { padding: 16px 18px; }
 }
 .card table th, .card table td { white-space: nowrap; }
+@media (max-width: 640px) {
+  .ch-layout { grid-template-columns: minmax(0, 1fr); }
+}

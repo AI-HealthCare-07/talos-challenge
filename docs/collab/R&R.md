@@ -56,7 +56,7 @@ docs/*    ← 문서 작업 (예: docs/collab-troubleshooting)
 | [Sprint 4 고도화](https://github.com/jaewoojaewoo777-rgb/talos-challenge/milestone/3) | 12/13 | (성능 개선·문서는 PR로 진행) |
 | [Sprint 5 고도화](https://github.com/jaewoojaewoo777-rgb/talos-challenge/milestone/4) | 12/20 | (배포 스크립트는 PR로 진행) |
 | [Sprint 6 배포·QA·성능개선](https://github.com/jaewoojaewoo777-rgb/talos-challenge/milestone/5) | 12/28 | #6 EC2 배포 |
-| [Sprint 7 발표 준비·제출](https://github.com/jaewoojaewoo777-rgb/talos-challenge/milestone/6) | 12/29 | — |
+| [Sprint 7 발표 준비·제출](https://github.com/jaewoojaewoo777-rgb/talos-challenge/milestone/6) | 12/29 | (문서 PR #21·#22) |
 
 PR 기록 (모두 develop 기준, 마지막에 develop → main)
 
@@ -74,6 +74,11 @@ PR 기록 (모두 develop 기준, 마지막에 develop → main)
 | #18 | README 문장 다듬기 | 11/27 |
 | #19 | EC2 첫 설치 스크립트 + HTTPS (#6) | 12/15 |
 | #20 | release v1.0.0 (develop → main) | 12/15 |
+| #21 | R&R(협업 방식)과 트러블슈팅 기록 | 12/15 |
+| #22 | release: 협업·트러블슈팅 문서 (develop → main) | 12/15 |
+| #23 | AI 워커가 재학습·추천 스트림도 처리 (시연영상 녹화 중 발견) | 12/15 |
+| #24 | release: 워커 스트림 버그 수정 (develop → main) | 12/15 |
+| 이후 | 문서 검토 반영 등은 [PR 목록](https://github.com/jaewoojaewoo777-rgb/talos-challenge/pulls?q=is%3Apr) 참고 | |
 
 - 기능 구현은 기능 단위 브랜치로 나눠 11/27에 PR로 차례대로 병합했습니다. 그래서 병합일이 한 날짜에 몰려 있습니다.
 - 이슈 제목은 `[영역] 할 일` 형식입니다(`[AI]`, `[BE]`, `[FE]`, `[INFRA]`, `[DOCS]`).

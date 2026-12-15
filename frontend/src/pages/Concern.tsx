@@ -17,7 +17,7 @@ export default function Concern() {
   const [value, setValue] = useState<string | null>((loadAnswers().concern as string) ?? null);
   return (
     <FocusPage back="/">
-      <span className="small muted">시작 · 질문 22개 중 0</span>
+      <span className="small muted">시작 · 약 1~2분</span>
       <div className="bar"><span style={{ width: "4%" }} /></div>
       <div className="stack-sm">
         <h1 className="title">어떤 게 가장 걱정되세요?</h1>

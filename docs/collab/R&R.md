@@ -78,7 +78,15 @@ PR 기록 (모두 develop 기준, 마지막에 develop → main)
 | #22 | release: 협업·트러블슈팅 문서 (develop → main) | 12/15 |
 | #23 | AI 워커가 재학습·추천 스트림도 처리 (시연영상 녹화 중 발견) | 12/15 |
 | #24 | release: 워커 스트림 버그 수정 (develop → main) | 12/15 |
-| 이후 | 문서 검토 반영 등은 [PR 목록](https://github.com/jaewoojaewoo777-rgb/talos-challenge/pulls?q=is%3Apr) 참고 | |
+| #26 | 독립 검토 반영 문서 (XAUTOCLAIM 30초, 동기 추론 수치 해석) | 12/15 |
+| #27 | release: 문서 검토 반영 (develop → main) | 12/15 |
+| #28 | 모바일 챌린지 화면 레이아웃 수정 (Closes #25) | 12/15 |
+| #29 | release: 모바일 챌린지 레이아웃 (develop → main) | 12/15 |
+| #30 | 트러블슈팅 10번 (워커 스트림 버그 + 재학습 결과) | 12/15 |
+| #31 | release: 트러블슈팅 10번 문서 (develop → main) | 12/15 |
+| #32 | 설문 진행 표시에 조건부 문항 반영 | 12/15 |
+| #33 | release: 설문 라벨 수정 (develop → main) | 12/15 |
+| 이후 | 최신 목록은 [PR 목록](https://github.com/jaewoojaewoo777-rgb/talos-challenge/pulls?q=is%3Apr) | |
 
 - 기능 구현은 기능 단위 브랜치로 나눠 11/27에 PR로 차례대로 병합했습니다. 그래서 병합일이 한 날짜에 몰려 있습니다.
 - 이슈 제목은 `[영역] 할 일` 형식입니다(`[AI]`, `[BE]`, `[FE]`, `[INFRA]`, `[DOCS]`).

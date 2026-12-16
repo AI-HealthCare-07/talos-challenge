@@ -58,7 +58,7 @@ export default function Login() {
         {error && <p className="notice" role="alert" style={{ color: "var(--danger)" }}>{error}</p>}
         <button className="btn block" disabled={sending}>{sending ? "로그인 중…" : "로그인"}</button>
       </form>
-      <p className="small muted" style={{ textAlign: "center" }}>처음이신가요? <Link to="/concern" style={{ fontWeight: 700 }}>내 위험도부터 확인하기</Link></p>
+      <p className="small muted" style={{ textAlign: "center" }}>처음이신가요? <Link to="/concern" style={{ fontWeight: 700 }}>회원가입</Link> (설문 1~2분에 답한 뒤 가입해요)</p>
     </FocusPage>
   );
 }

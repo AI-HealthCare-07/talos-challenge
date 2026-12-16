@@ -9,10 +9,10 @@ export default function Start() {
   return (
     <div className="focus-page">
       <div className="focus-board" style={{ padding: "28px 36px 48px", gap: 40 }}>
-        <div className="between"><Brand size={22} /><Link to="/login" className="small" style={{ fontWeight: 700 }}>로그인</Link></div>
+        <div className="between"><Brand size={22} /><span className="small row" style={{ gap: 12 }}><Link to="/login" style={{ fontWeight: 700 }}>로그인</Link><Link to="/concern" style={{ fontWeight: 700 }}>회원가입</Link></span></div>
         <div className="grid-2" style={{ alignItems: "center", gap: 40 }}>
           <div className="stack" style={{ gap: 24, maxWidth: 560 }}>
-            <span className="chip" style={{ alignSelf: "flex-start" }}>가입 없이 2분 · 무료</span>
+            <span className="chip" style={{ alignSelf: "flex-start" }}>설문 1~2분 → 결과 보기 전에 가입 · 무료</span>
             <h1 style={{ fontSize: "clamp(32px, 5vw, 48px)", fontWeight: 800, letterSpacing: -1.2, lineHeight: 1.2 }}>
               당뇨·고혈압,<br />지금 내 위험도는?
             </h1>
